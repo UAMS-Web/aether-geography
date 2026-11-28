@@ -28,7 +28,7 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ## 2026-11-28: The geographic locations collection is its own add-on (UAMS-Web/aether-geography#1)
 
-**Decision.** `uams-web/aether-geography` (namespace `UAMSWeb\Aether\Geography`, like `aether-people`, `aether-redirects` and `aether-tables`) is a separate add-on that holds the `geographic_locations` collection. It was started from `UAMS-Web/statamic-addon-template`, and it carries no synced files and no `LICENSE` until it is onboarded to the sync and UAMS legal decides the license (`UAMS-Web/uams-statamic#261`).
+**Decision.** `uams-web/aether-geography` (namespace `UAMSWeb\Aether\Geography`, like `aether-people`, `aether-redirects` and `aether-tables`) is a separate add-on that holds the `geographic_locations` collection. It was started from `UAMS-Web/statamic-addon-template`, and it carries no synced files until it is onboarded to the sync. It is MIT licensed (`LICENSE`, `"license": "MIT"`), the same as the other add-ons, ahead of UAMS legal's general decision (`UAMS-Web/uams-statamic#261`).
 
 **Why.** `UAMS-Web/uams-statamic#1608` decided that every collection still in the site moves to an add-on, and placed `geographic_locations` in `aether-geography`. The collection is read from outside its own blueprint: the posts blueprints reach it through the `uamsweb_creativework_location` fieldset. A package of its own lets a consumer require the collection and release it independently, instead of reading it out of the site.
 

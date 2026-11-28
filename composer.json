@@ -1,6 +1,7 @@
 {
     "name": "uams-web/aether-geography",
     "description": "The geographic locations collection for the Aether ecosystem, as a Statamic add-on.",
+    "license": "MIT",
     "keywords": [
         "statamic",
         "statamic-addon"

@@ -21,6 +21,10 @@ The provider is discovered through `extra.laravel.providers`, so no further regi
 php artisan vendor:publish --tag=aether-geography-config
 ```
 
+## License
+
+MIT. See [`LICENSE`](LICENSE).
+
 ## Development
 
 Developing against a host application is covered in [the development guide](docs/DEVELOPMENT.md), and the Packagist and Marketplace steps in [the submission checklist](docs/SUBMISSION.md). The reasoning behind the add-on's structure is in [the decision log](docs/DECISIONS.md).

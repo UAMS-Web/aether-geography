@@ -48,12 +48,13 @@ it('states the statamic/cms floor that composer.json requires', function (): voi
     expect(readmeText())->toContain('Statamic '.$floor.' or later');
 });
 
-it('names the license that composer.json declares, once it declares one', function (): void {
-    // Read the declared license, which the template leaves out until UAMS legal decides (uams-statamic#261)
-    $license = readmeComposerManifest()['license'] ?? null;
+it('names the license that composer.json declares', function (): void {
+    // Read the declared license
+    $license = readmeComposerManifest()['license'] ?? '';
 
-    // Expect the README to name the license and point at the file, or no license to be declared
-    expect($license === null || str_contains(readmeText(), $license.'. See [`LICENSE`](LICENSE)'))->toBeTrue();
+    // Expect a declared license, and the README to name it and point at the file
+    expect($license)->not->toBeEmpty()
+        ->and(readmeText())->toContain($license.'. See [`LICENSE`](LICENSE)');
 });
 
 it('requires the package by the name composer.json gives it', function (): void {
@@ -79,6 +80,9 @@ it('points every README anchor at a heading that exists', function (): void {
         $headings[1],
     );
     $anchors = array_map(fn (string $anchor): string => str_replace(' ', '-', $anchor), $anchors);
+
+    // Expect the README to have headings, so the check below has anchors to compare with
+    expect($anchors)->not->toBeEmpty();
 
     // Check each in-page link
     preg_match_all('/\]\(#([a-z0-9-]+)\)/', readmeText(), $links);
