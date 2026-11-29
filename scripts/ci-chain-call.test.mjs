@@ -43,7 +43,8 @@ export function chainCalls(source) {
 }
 
 /**
- * The inputs the `checks` call must pass that it does not pass with the required value.
+ * The inputs the `checks` call must pass that it does not pass with the required value, and the
+ * input it must not pass: `mutate: false`, which switches the mutation jobs off (#10).
  *
  * @param {string} source The ci.yml YAML.
  * @returns {string[]} Each input name that is missing or wrong; empty when the call is as required.
@@ -52,9 +53,25 @@ export function chainInputProblems(source) {
     const inputs = parse(source)?.jobs?.checks?.with ?? {}
     const required = { 'linux-only': true, 'mutate-paths': 'src' }
 
-    return Object.entries(required)
+    const wrong = Object.entries(required)
         .filter(([name, value]) => inputs[name] !== value)
         .map(([name]) => name)
+
+    return inputs.mutate === false ? [...wrong, 'mutate'] : wrong
+}
+
+/**
+ * Whether the `mutate` script of a composer manifest fails on a surviving or uncovered mutant.
+ * Pest exits `0` on one unless `--min` is given: with an untested method added to `src/`,
+ * `composer mutate` exited `0` and `composer mutate -- --min=100` exited `1` (#10).
+ *
+ * @param {string} source The composer.json text.
+ * @returns {boolean} True when a command of the script carries `--min=100`.
+ */
+export function mutateScriptGates(source) {
+    const script = JSON.parse(source)?.scripts?.mutate ?? []
+
+    return [script].flat().some((command) => typeof command === 'string' && /(^|\s)--min=100(\s|$)/.test(command))
 }
 
 const CALL = (uses, inputs = '') => `jobs:\n  checks:\n    uses: ${uses}\n${inputs}`
@@ -71,8 +88,12 @@ describe('the shared chain call', () => {
         })
     }
 
-    it('ci.yml passes linux-only and mutate-paths as required', () => {
+    it('ci.yml passes linux-only and mutate-paths as required, and does not switch mutate off', () => {
         expect(chainInputProblems(readFileSync(workflowPath('ci.yml'), 'utf8'))).toEqual([])
+    })
+
+    it('composer mutate fails on a surviving mutant', () => {
+        expect(mutateScriptGates(readFileSync(join(import.meta.dirname, '..', 'composer.json'), 'utf8'))).toBe(true)
     })
 })
 
@@ -104,7 +125,22 @@ describe('the chain-call checks themselves', () => {
         ['linux-only a string', '    with:\n      linux-only: "true"\n      mutate-paths: src\n', ['linux-only']],
         ['mutate-paths changed', '    with:\n      linux-only: true\n      mutate-paths: lib\n', ['mutate-paths']],
         ['no with block', '', ['linux-only', 'mutate-paths']],
+        ['mutate false', '    with:\n      linux-only: true\n      mutate: false\n      mutate-paths: src\n', ['mutate']],
     ])('flags %s', (_name, inputs, expected) => {
         expect(chainInputProblems(CALL(TAG, inputs))).toEqual(expected)
+    })
+
+    it('accepts a mutate script that carries --min=100', () => {
+        expect(mutateScriptGates('{"scripts":{"mutate":["Composer\\\\Config::disableProcessTimeout","@php vendor/bin/pest --mutate --path=src --min=100"]}}')).toBe(true)
+        expect(mutateScriptGates('{"scripts":{"mutate":"pest --mutate --min=100"}}')).toBe(true)
+    })
+
+    it.each([
+        ['no --min', '{"scripts":{"mutate":["@php vendor/bin/pest --mutate --path=src"]}}'],
+        ['a lower floor', '{"scripts":{"mutate":["@php vendor/bin/pest --mutate --min=90"]}}'],
+        ['--min=1000, which only starts with the floor', '{"scripts":{"mutate":["@php vendor/bin/pest --mutate --min=1000"]}}'],
+        ['no mutate script', '{"scripts":{}}'],
+    ])('flags a mutate script with %s', (_name, manifest) => {
+        expect(mutateScriptGates(manifest)).toBe(false)
     })
 })
