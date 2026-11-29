@@ -1,12 +1,13 @@
 {
-    "name": "uams-web/statamic-addon-template",
-    "description": "Starting point for UAMS Statamic add-ons. Replace this description when you start an add-on from it.",
+    "name": "uams-web/aether-geography",
+    "description": "The geographic locations collection for the Aether ecosystem, as a Statamic add-on.",
+    "license": "MIT",
     "keywords": [
         "statamic",
         "statamic-addon"
     ],
     "type": "statamic-addon",
-    "homepage": "https://github.com/UAMS-Web/statamic-addon-template",
+    "homepage": "https://github.com/UAMS-Web/aether-geography",
     "authors": [
         {
             "name": "UAMS Web Services"
@@ -17,27 +18,27 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/UAMS-Web/statamic-addon-template/issues",
-        "source": "https://github.com/UAMS-Web/statamic-addon-template"
+        "issues": "https://github.com/UAMS-Web/aether-geography/issues",
+        "source": "https://github.com/UAMS-Web/aether-geography"
     },
     "autoload": {
         "psr-4": {
-            "UAMSWeb\\AddonTemplate\\": "src/"
+            "UAMSWeb\\Aether\\Geography\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "UAMSWeb\\AddonTemplate\\Tests\\": "tests/"
+            "UAMSWeb\\Aether\\Geography\\Tests\\": "tests/"
         }
     },
     "extra": {
         "statamic": {
-            "name": "Addon Template",
-            "description": "Replace this description when you start an add-on from the template."
+            "name": "Aether Geography",
+            "description": "The geographic locations collection for the Aether ecosystem, as a Statamic add-on."
         },
         "laravel": {
             "providers": [
-                "UAMSWeb\\AddonTemplate\\ServiceProvider"
+                "UAMSWeb\\Aether\\Geography\\ServiceProvider"
             ]
         },
         "composer-exit-on-patch-failure": true
@@ -50,6 +51,10 @@
         {
             "type": "vcs",
             "url": "https://github.com/UAMS-Web/patches-orchestra-testbench-core.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/UAMS-Web/patches-statamic-cms.git"
         }
     ],
     "require": {
@@ -66,7 +71,8 @@
         "pestphp/pest-plugin-phpstan": "^5.2",
         "rector/rector": "^2.7",
         "uams-web/patches-orchestra-testbench-core": "^1.1.0",
-        "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+        "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+        "uams-web/patches-statamic-cms": "1.4"
     },
     "config": {
         "sort-packages": true,
@@ -114,7 +120,7 @@
         "test:pint": "pint --test",
         "mutate": [
             "Composer\\Config::disableProcessTimeout",
-            "@php vendor/bin/pest --mutate --path=src"
+            "@php vendor/bin/pest --mutate --path=src --min=100"
         ]
     },
     "minimum-stability": "stable",

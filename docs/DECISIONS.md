@@ -26,12 +26,12 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ---
 
-## 2026-10-14: Started from the add-on template (repository setup)
+## 2026-11-28: The geographic locations collection is its own add-on (UAMS-Web/aether-geography#1)
 
-**Decision.** This repository started from `UAMS-Web/statamic-addon-template`. It carries no synced files (`.agents/`, `.claude/`, `.cursor/`) and no `LICENSE`, and `composer.json` has no `license` field.
+**Decision.** `uams-web/aether-geography` (namespace `UAMSWeb\Aether\Geography`, like `aether-people`, `aether-redirects` and `aether-tables`) is a separate add-on that holds the `geographic_locations` collection. It was started from `UAMS-Web/statamic-addon-template`, and it carries no synced files until it is onboarded to the sync. It is MIT licensed (`LICENSE`, `"license": "MIT"`), the same as the other add-ons, ahead of UAMS legal's general decision (`UAMS-Web/uams-statamic#261`).
 
-**Why.** The shared rules and skills reach a repository by onboarding it to the sync in `UAMS-Web/uams-claude-skills`, not by copying a snapshot that goes stale. The license waits on the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`.
+**Why.** `UAMS-Web/uams-statamic#1608` decided that every collection still in the site moves to an add-on, and placed `geographic_locations` in `aether-geography`. The collection is read from outside its own blueprint: the posts blueprints reach it through the `uamsweb_creativework_location` fieldset. A package of its own lets a consumer require the collection and release it independently, instead of reading it out of the site.
 
-**Rejected.** Snapshotting the synced files into the template: every new add-on would begin with a stale copy that conflicts with its first sync pull request. Copying a license from an existing add-on: legal has not decided which license applies.
+**Rejected.** Leaving the collection in the site (`UAMS-Web/uams-statamic#1608` moves every remaining collection). Putting it in `aether-clinical` (`UAMS-Web/uams-statamic#1606` left `geographic_locations` undecided, and `UAMS-Web/uams-statamic#1608` then settled it as its own add-on).
 
-**Companion.** `UAMS-Web/uams-statamic#261`.
+**Companion.** `UAMS-Web/aether-geography#1`, `UAMS-Web/uams-statamic#1606` and `UAMS-Web/uams-statamic#1608`.
