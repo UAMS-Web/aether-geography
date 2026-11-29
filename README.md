@@ -2,7 +2,14 @@
 
 The geographic locations collection for the Aether ecosystem, as a Statamic add-on (`uams-web/aether-geography`).
 
-This add-on is at setup: the package, its provider, its configuration file and its tooling are in place, and the collection itself is not built yet. This README describes only what exists, and grows with the add-on.
+This README describes only what exists, and grows with the add-on.
+
+## What it holds
+
+- The `geographic_location` blueprint of the `geographic_locations` collection, served as the collection's own, with its handles unchanged. The host keeps the collection's definition and its entries.
+- The `uamsweb_creativework_location` fieldset, served as `aether-geography::uamsweb_creativework_location`. Its two fields, `geographic_location` and `geographic_location_content`, pick entries from `geographic_locations`; a host blueprint or fieldset references them as `aether-geography::uamsweb_creativework_location.geographic_location`.
+
+Serving a collection's blueprint from an add-on needs the `statamic/cms` patch in [`UAMS-Web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms) (`statamic-blueprint-namespace-slash.patch`), which a host applies the way `aether-people`'s host does.
 
 ## Requirements
 
