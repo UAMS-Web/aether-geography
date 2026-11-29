@@ -120,7 +120,7 @@
         "test:pint": "pint --test",
         "mutate": [
             "Composer\\Config::disableProcessTimeout",
-            "@php vendor/bin/pest --mutate --path=src"
+            "@php vendor/bin/pest --mutate --path=src --min=100"
         ]
     },
     "minimum-stability": "stable",
