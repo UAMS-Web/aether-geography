@@ -1,6 +1,6 @@
 {
     "name": "uams-web/aether-geography",
-    "description": "The geographic locations collection for the Aether ecosystem, as a Statamic add-on.",
+    "description": "Statamic add-on for the Aether ecosystem: serves the geographic_locations collection's blueprint and the uamsweb_creativework_location fieldset, so hosts share one definition of a location.",
     "license": "MIT",
     "keywords": [
         "statamic",
@@ -34,7 +34,7 @@
     "extra": {
         "statamic": {
             "name": "Aether Geography",
-            "description": "The geographic locations collection for the Aether ecosystem, as a Statamic add-on."
+            "description": "Statamic add-on for the Aether ecosystem: serves the geographic_locations collection's blueprint and the uamsweb_creativework_location fieldset, so hosts share one definition of a location."
         },
         "laravel": {
             "providers": [
