@@ -14,7 +14,30 @@
         }
     ],
     "dictionaries": ["project-words"],
-    "overrides": [],
+    "overrides": [
+        // The `uamsweb_creativework_location` fieldset handle is an API field that cannot be reworded
+        // (american-english-prose, first category). Its fragments are admitted only in the files that name it.
+        {
+            "filename": [
+                "README.md",
+                "docs/DECISIONS.md",
+                "resources/collection-blueprints/**",
+                "tests/Integration/GeographicLocationsBlueprintTest.php"
+            ],
+            "words": ["creativework", "uamsweb"]
+        },
+        // PHP tokenizer constants (`T_CONSTANT_ENCAPSED_STRING`, `T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG`)
+        // this script matches by name.
+        {
+            "filename": "scripts/check-parallel-safe-tests.php",
+            "words": ["encapsed", "vararg"]
+        },
+        // A newline escape directly followed by `paratest` in a PHP string, which cspell reads as one word.
+        {
+            "filename": "scripts/check-slowest-class.php",
+            "words": ["nparatest"]
+        }
+    ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.
     // .claude/, .agents/ and .cursor/ hold the files the sync writes: their spelling is checked at
