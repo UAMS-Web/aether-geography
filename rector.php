@@ -176,4 +176,4 @@ return RectorConfig::configure()
     // `composer refactor`.
     ->withImportNames(importShortClasses: false, removeUnusedImports: false);
 
-// cspell:ignore driftingly fataling
+// cspell:ignore driftingly fataling uamswp
