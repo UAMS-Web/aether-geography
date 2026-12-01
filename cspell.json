@@ -21,6 +21,7 @@
             "filename": [
                 "README.md",
                 "docs/DECISIONS.md",
+                "docs/wiki/**",
                 "resources/collection-blueprints/**",
                 "tests/Integration/GeographicLocationsBlueprintTest.php"
             ],

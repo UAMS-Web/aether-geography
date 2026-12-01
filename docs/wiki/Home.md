@@ -1,25 +1,23 @@
-Replace this paragraph with what the add-on does and who it is for.
+The geographic locations add-on serves the `geographic_locations` collection's blueprint and the `uamsweb_creativework_location` fieldset to a Statamic site, so every site that uses a location shares one definition of it. It is for developers who build Statamic sites on the Aether ecosystem.
 
-This wiki holds the documentation: a walkthrough, task guides by role, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-geography#readme) keeps an overview, the requirements and installation.
-
-The pages in this folder are skeletons, one per page shape the `github-wiki` skill describes. Copy each, fill it in, rename it for its subject, and keep Home, the sidebar and the footer listing the same pages under the same labels.
+This wiki holds the documentation: a walkthrough, a task guide, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-geography#readme) keeps an overview, the requirements and installation.
 
 ## Getting started
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-geography#installation): add the package to a Statamic install.
-- [Walkthrough](Walkthrough.md): a first use of the add-on, from nothing to a visible result.
+- [Walkthrough](Walkthrough.md): from installing the add-on to picking a location on an entry.
 
 ## Guides
 
-- [Task guide](Task-guide.md): one task, the steps, and the reference it used.
+- [Task guide](Task-guide.md): add the location fields to a host blueprint.
 
 ## Troubleshooting
 
-- [Troubleshooting](Troubleshooting.md): one entry per symptom, with its cause and fix.
+- [Troubleshooting](Troubleshooting.md): a collection that fails to list its blueprints, and an override that does not take effect.
 
 ## Reference
 
-- [Reference](Reference.md): every setting, tag, command or permission of one area.
+- [Reference](Reference.md): the blueprint's fields, the fieldset's fields and the add-on's configuration.
 
 ## Project
 

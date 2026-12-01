@@ -13,7 +13,7 @@ name: CI
 # it, and `scripts/ci-chain-call.test.mjs` fails when the reference is not a release tag or the
 # call loses `linux-only: true`, `mutate-paths: src` or the default `mutate`.
 # `mutate` stays at its default (on) because `src/` holds code a mutator changes. A pull request and
-# a push mutate the changed PHP files under `mutate-paths`, the daily schedule mutates all of `src/`,
+# a push mutate the changed PHP files under `mutate-paths`, the weekly schedule mutates all of `src/`,
 # and `composer mutate` carries `--min=100`, so a surviving or uncovered mutant fails the job
 # (UAMS-Web/aether-geography#10). A repository whose `src/` holds no such code passes `mutate: false`
 # instead: the run would create no mutants and fail by design. With the input false the chain's
@@ -54,11 +54,11 @@ on:
     branches: [main]
   # Lets the workflow be run on demand against a branch.
   workflow_dispatch:
-  # Daily, on the default branch: an advisory published after a pull request merged shows up in
-  # `audit` below. A schedule runs the whole workflow, so every other job runs daily too, which
+  # Weekly, on Monday, on the default branch: an advisory published after a pull request merged shows
+  # up in `audit` below. A schedule runs the whole workflow, so every other job runs weekly too, which
   # costs nothing on a public repository and catches an upstream change that breaks the build.
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '17 6 * * 1'
 
 # A new push to a pull request cancels that pull request's stale run.
 concurrency:
@@ -71,7 +71,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.18.0
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.19.2
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
@@ -112,7 +112,7 @@ jobs:
           tools: composer:v2
 
       # Reads `composer.lock`, so it needs no install. It fails on any advisory in a locked
-      # package, on a pull request and on the daily schedule. `--abandoned=ignore` leaves
+      # package, on a pull request and on the weekly schedule. `--abandoned=ignore` leaves
       # abandoned-package reports out: the command's default fails on them, and they are not
       # a security advisory.
       - run: composer audit --locked --abandoned=ignore
