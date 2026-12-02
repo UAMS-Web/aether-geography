@@ -1,4 +1,4 @@
-Written against v0.1.0.
+Written against v0.1.1.
 
 A blueprint in the host site needs the two location fields (where a work was created, and the locations its content depicts).
 
