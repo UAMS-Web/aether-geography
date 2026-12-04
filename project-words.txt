@@ -17,10 +17,15 @@
 ampcode
 cntrl
 cweagans
+esac
 fieldsets
 fieldtypes
 flysystem
 frontmatter
+gsub
+inrun
+inscore
+intests
 Larastan
 laravel
 Livewire
@@ -29,7 +34,9 @@ multisite
 nullsafe
 Packagist
 paratest
+PATHEXT
 PCOV
+perfile
 pestphp
 phpcs
 phpstan
