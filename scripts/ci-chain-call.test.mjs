@@ -12,6 +12,10 @@ import { parse } from 'yaml'
 const CHAIN = 'UAMS-Web/uams-ci-workflows/'
 // A release tag of a workflow file in the chain: `<owner>/<repo>/.github/workflows/<file>@vMAJOR.MINOR.PATCH`
 const TAGGED = /^UAMS-Web\/uams-ci-workflows\/\.github\/workflows\/[\w.-]+\.yml@v\d+\.\d+\.\d+$/
+// The commit a release tag names, with that tag in a trailing comment, which is how the synced
+// `pr-body-checks.yml` pins the chain: a tag can be moved, a commit cannot.
+const COMMIT_PIN = /^UAMS-Web\/uams-ci-workflows\/\.github\/workflows\/[\w.-]+\.yml@[0-9a-f]{40}$/
+const RELEASE_COMMENT = /^uses:\s*\S+\s+#\s*v\d+\.\d+\.\d+\s*$/
 
 /**
  * The path of a workflow file in this repository.
@@ -24,10 +28,11 @@ function workflowPath(file) {
 }
 
 /**
- * The `uses:` references to the shared chain that are not a release tag of a workflow file.
+ * The `uses:` references to the shared chain that are neither a release tag of a workflow file nor
+ * the commit of a release with the tag named in a trailing comment.
  *
  * @param {string} source The workflow's YAML.
- * @returns {{ calls: number, notTagged: string[] }} How many jobs call the chain, and the references that are not pinned to a release tag.
+ * @returns {{ calls: number, notTagged: string[] }} How many jobs call the chain, and the references that are not pinned to a release.
  */
 export function chainCalls(source) {
     const jobs = parse(source)?.jobs
@@ -39,7 +44,13 @@ export function chainCalls(source) {
         .map((job) => job?.uses)
         .filter((uses) => typeof uses === 'string' && uses.startsWith(CHAIN))
 
-    return { calls: references.length, notTagged: references.filter((uses) => !TAGGED.test(uses)) }
+    // The YAML parser drops comments, so the release named beside a commit pin is read from the text
+    const pinnedToRelease = (uses) =>
+        TAGGED.test(uses) ||
+        (COMMIT_PIN.test(uses) &&
+            source.split('\n').some((line) => RELEASE_COMMENT.test(line.trim().replace(/^-\s+/, '')) && line.includes(uses)))
+
+    return { calls: references.length, notTagged: references.filter((uses) => !pinnedToRelease(uses)) }
 }
 
 /**
@@ -104,11 +115,17 @@ describe('the chain-call checks themselves', () => {
 
     it.each([
         ['a branch', 'UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@main'],
-        ['a commit', 'UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@1f64891ac33c5674c4bdfed47dc851a457e15853'],
+        ['a commit with no release comment', 'UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@1f64891ac33c5674c4bdfed47dc851a457e15853'],
         ['a floating major tag', 'UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0'],
         ['no ref', 'UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml'],
     ])('flags %s', (_name, uses) => {
         expect(chainCalls(CALL(uses))).toEqual({ calls: 1, notTagged: [uses] })
+    })
+
+    it('accepts the commit of a release named in a trailing comment', () => {
+        const uses = 'UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865bddda4c1e5ad6ba59138a9e5dde6593cedd'
+
+        expect(chainCalls(CALL(`${uses} # v0.20.0`))).toEqual({ calls: 1, notTagged: [] })
     })
 
     it('does not count a call to another repository', () => {
