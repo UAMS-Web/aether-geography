@@ -1,4 +1,4 @@
-Written against v0.1.2.
+Written against v0.1.3.
 
 By the end of this page the `geographic_locations` collection edits with the add-on's blueprint, and an entry of another collection can point at a location.
 
