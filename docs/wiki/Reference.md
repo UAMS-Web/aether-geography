@@ -1,5 +1,3 @@
-Written against v0.1.3.
-
 What the add-on serves to a host: one collection blueprint and one fieldset. It has no configuration keys.
 
 ## The `geographic_location` blueprint

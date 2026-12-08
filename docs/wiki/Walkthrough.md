@@ -1,5 +1,3 @@
-Written against v0.1.3.
-
 By the end of this page the `geographic_locations` collection edits with the add-on's blueprint, and an entry of another collection can point at a location.
 
 It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-geography#installation)) in a Statamic 6.35 or later site that already has a `geographic_locations` collection and the `statamic/cms` patch the README names.
