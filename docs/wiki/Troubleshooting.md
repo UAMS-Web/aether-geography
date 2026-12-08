@@ -1,5 +1,3 @@
-Written against v0.1.3.
-
 One entry per symptom, as you meet it: the message or behavior, its cause, and the fix.
 
 - [A collection listing fails with "Undefined array key 0"](#a-collection-listing-fails-with-undefined-array-key-0)
