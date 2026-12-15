@@ -6,7 +6,8 @@ import { parse } from 'yaml'
 // The workflows call the shared job chain in UAMS-Web/uams-ci-workflows, and the header of ci.yml
 // states the contract (#9): `uses:` names a release tag, never a branch, so a change to the chain
 // reaches this repository only when the tag here moves, and the `checks` call passes
-// `linux-only: true` and `mutate-paths: src`. Release 0.17.0 of the chain flips the default of
+// `linux-only: true`, `mutate-paths: src`, `windows-jobs: pest` (#95) and both host-free suites as
+// `changed-tests-paths` (#92). Release 0.17.0 of the chain flips the default of
 // `linux-only`, so a call that loses the input runs differently under a newer tag with every
 // check still green. Nothing else reads these values.
 const CHAIN = 'UAMS-Web/uams-ci-workflows/'
@@ -55,20 +56,30 @@ export function chainCalls(source) {
 
 /**
  * The inputs the `checks` call must pass that it does not pass with the required value, and the
- * input it must not pass: `mutate: false`, which switches the mutation jobs off (#10).
+ * inputs it must not pass: `mutate: false`, which switches the mutation jobs off (#10), and
+ * `all-platform-jobs`, which would add the macOS leg #93 rejected.
  *
  * @param {string} source The ci.yml YAML.
  * @returns {string[]} Each input name that is missing or wrong; empty when the call is as required.
  */
 export function chainInputProblems(source) {
     const inputs = parse(source)?.jobs?.checks?.with ?? {}
-    const required = { 'linux-only': true, 'mutate-paths': 'src' }
+    const required = {
+        'linux-only': true,
+        'mutate-paths': 'src',
+        'windows-jobs': 'pest',
+        'changed-tests-paths': 'tests/Unit tests/Integration',
+    }
 
     const wrong = Object.entries(required)
         .filter(([name, value]) => inputs[name] !== value)
         .map(([name]) => name)
 
-    return inputs.mutate === false ? [...wrong, 'mutate'] : wrong
+    if (inputs.mutate === false) {
+        wrong.push('mutate')
+    }
+
+    return 'all-platform-jobs' in inputs ? [...wrong, 'all-platform-jobs'] : wrong
 }
 
 /**
@@ -87,6 +98,25 @@ export function mutateScriptGates(source) {
 
 const CALL = (uses, inputs = '') => `jobs:\n  checks:\n    uses: ${uses}\n${inputs}`
 const TAG = 'UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.18.0'
+const INPUTS = {
+    'linux-only': 'true',
+    'mutate-paths': 'src',
+    'windows-jobs': 'pest',
+    'changed-tests-paths': 'tests/Unit tests/Integration',
+}
+
+/**
+ * A `with:` block holding the required inputs, changed by the overrides.
+ *
+ * @param {Record<string, string | null>} overrides Inputs to replace or add; null drops one.
+ * @returns {string} The YAML of the block.
+ */
+const WITH = (overrides = {}) =>
+    '    with:\n' +
+    Object.entries({ ...INPUTS, ...overrides })
+        .filter(([, value]) => value !== null)
+        .map(([name, value]) => `      ${name}: ${value}\n`)
+        .join('')
 
 describe('the shared chain call', () => {
     for (const file of ['ci.yml', 'pr-body-checks.yml']) {
@@ -99,7 +129,7 @@ describe('the shared chain call', () => {
         })
     }
 
-    it('ci.yml passes linux-only and mutate-paths as required, and does not switch mutate off', () => {
+    it('ci.yml passes the required inputs, and neither switches mutate off nor adds a leg on every system', () => {
         expect(chainInputProblems(readFileSync(workflowPath('ci.yml'), 'utf8'))).toEqual([])
     })
 
@@ -132,19 +162,26 @@ describe('the chain-call checks themselves', () => {
         expect(chainCalls(CALL('actions/checkout@v7')).calls).toBe(0)
     })
 
-    it('finds both inputs when they are as required', () => {
-        expect(chainInputProblems(CALL(TAG, '    with:\n      linux-only: true\n      mutate-paths: src\n'))).toEqual([])
+    it('finds nothing when every input is as required', () => {
+        expect(chainInputProblems(CALL(TAG, WITH()))).toEqual([])
     })
 
     it.each([
-        ['linux-only missing', '    with:\n      mutate-paths: src\n', ['linux-only']],
-        ['linux-only false', '    with:\n      linux-only: false\n      mutate-paths: src\n', ['linux-only']],
-        ['linux-only a string', '    with:\n      linux-only: "true"\n      mutate-paths: src\n', ['linux-only']],
-        ['mutate-paths changed', '    with:\n      linux-only: true\n      mutate-paths: lib\n', ['mutate-paths']],
-        ['no with block', '', ['linux-only', 'mutate-paths']],
-        ['mutate false', '    with:\n      linux-only: true\n      mutate: false\n      mutate-paths: src\n', ['mutate']],
-    ])('flags %s', (_name, inputs, expected) => {
-        expect(chainInputProblems(CALL(TAG, inputs))).toEqual(expected)
+        ['linux-only missing', { 'linux-only': null }, ['linux-only']],
+        ['linux-only false', { 'linux-only': 'false' }, ['linux-only']],
+        ['linux-only a string', { 'linux-only': '"true"' }, ['linux-only']],
+        ['mutate-paths changed', { 'mutate-paths': 'lib' }, ['mutate-paths']],
+        ['windows-jobs missing', { 'windows-jobs': null }, ['windows-jobs']],
+        ['windows-jobs naming another job', { 'windows-jobs': 'pint' }, ['windows-jobs']],
+        ['changed-tests-paths at the default', { 'changed-tests-paths': 'tests/Unit' }, ['changed-tests-paths']],
+        ['mutate false', { mutate: 'false' }, ['mutate']],
+        ['all-platform-jobs added', { 'all-platform-jobs': 'pest' }, ['all-platform-jobs']],
+    ])('flags %s', (_name, overrides, expected) => {
+        expect(chainInputProblems(CALL(TAG, WITH(overrides)))).toEqual(expected)
+    })
+
+    it('flags every required input when there is no with block', () => {
+        expect(chainInputProblems(CALL(TAG))).toEqual(Object.keys(INPUTS))
     })
 
     it('accepts a mutate script that carries --min=100', () => {

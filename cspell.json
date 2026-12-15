@@ -32,11 +32,6 @@
         {
             "filename": "scripts/check-parallel-safe-tests.php",
             "words": ["encapsed", "vararg"]
-        },
-        // A newline escape directly followed by `paratest` in a PHP string, which cspell reads as one word.
-        {
-            "filename": "scripts/check-slowest-class.php",
-            "words": ["nparatest"]
         }
     ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
