@@ -14,7 +14,7 @@ Serving a collection's blueprint from an add-on needs the `statamic/cms` patch i
 ## Requirements
 
 - PHP 8.4 or later
-- Statamic 6.35 or later
+- Statamic 6.43.2 or later
 
 ## Installation
 

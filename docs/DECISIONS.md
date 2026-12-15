@@ -10,7 +10,7 @@ See the [`design-decision-forks`](../.claude/rules/design-decision-forks.md) rul
 
 ## How to add an entry
 
-Oldest first, one entry per closed decision, so **a new entry is appended to the end of the file**. Keep it terse; the issue carries the depth. Each entry is preceded by exactly one blank line, which `scripts/check-decision-log-order.mjs` enforces along with the date order. The file is marked `merge=union` in `.gitattributes`, so two branches that each append an entry merge without a conflict.
+Oldest first, one entry per closed decision, so **a new entry is appended to the end of the file**. Keep it terse; the issue carries the depth. Each entry is preceded by exactly one blank line, which `.claude/skills/decision-log/scripts/check-decision-log-order.mjs` enforces along with the date order. The file is marked `merge=union` in `.gitattributes`, so two branches that each append an entry merge without a conflict.
 
 ```markdown
 ## YYYY-MM-DD: <short decision title> (<#issue or area>)
@@ -35,3 +35,23 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Leaving the collection in the site (`UAMS-Web/uams-statamic#1608` moves every remaining collection). Putting it in `aether-clinical` (`UAMS-Web/uams-statamic#1606` left `geographic_locations` undecided, and `UAMS-Web/uams-statamic#1608` then settled it as its own add-on).
 
 **Companion.** `UAMS-Web/aether-geography#1`, `UAMS-Web/uams-statamic#1606` and `UAMS-Web/uams-statamic#1608`.
+
+## 2026-12-14: The `pest` job runs on Windows as well as Linux (#93)
+
+**Decision.** `ci.yml` passes `windows-jobs: pest` to the shared chain. There is no macOS leg, and every other job stays on Linux.
+
+**Why.** Windows and macOS are both supported development platforms. `tests/TestCase.php` carries workarounds for lock failures in parallel runs that occur only on Windows, and a Linux-only chain cannot exercise them.
+
+**Rejected.** Linux only (nothing exercises the Windows workarounds). Windows and macOS (no failure or platform branch is known that only a macOS leg would show).
+
+**Companion.** `UAMS-Web/aether-geography#93` and `UAMS-Web/aether-geography#95`.
+
+## 2026-12-14: The `statamic/cms` floor is `^6.43.2` (#88)
+
+**Decision.** `composer.json` requires `statamic/cms` `^6.43.2`, and the `Compatibility (lowest statamic/cms)` job fails unless that version is the one installed. The repository owner decided that every repository raises its floor to `^6.43.2`.
+
+**Why.** `uams-web/patches-statamic-cms` requires `statamic/cms` at exactly 6.43.2, so no earlier version was installed or tested while the constraint read `^6.35`. The add-on needs one of that package's patches: unpatched at 6.35.0, two blueprint tests fail.
+
+**Rejected.** Keeping `^6.35` and testing it by copying the patches aside and applying them at 6.35.0: the job passed that way, but it tests a combination no host can install through the patch package.
+
+**Companion.** `UAMS-Web/aether-geography#88`.

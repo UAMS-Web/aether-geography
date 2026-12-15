@@ -11,7 +11,8 @@ name: CI
 # THE PIN. `uses:` names a release tag of the reusable workflow, never a branch, so a change to
 # the chain reaches this repository only when the tag here moves. A Dependabot pull request moves
 # it, and `scripts/ci-chain-call.test.mjs` fails when the reference is not a release tag or the
-# call loses `linux-only: true`, `mutate-paths: src` or the default `mutate`.
+# call loses `linux-only: true`, `mutate-paths: src`, `windows-jobs: pest`,
+# `changed-tests-paths` or the default `mutate`.
 # `mutate` stays at its default (on) because `src/` holds code a mutator changes. A pull request and
 # a push mutate the changed PHP files under `mutate-paths`, the weekly schedule mutates all of `src/`,
 # and `composer mutate` carries `--min=100`, so a surviving or uncovered mutant fails the job
@@ -60,9 +61,11 @@ on:
   schedule:
     - cron: '17 6 * * 1'
 
-# A new push to a pull request cancels that pull request's stale run.
+# A new push to a pull request cancels that pull request's stale run. A push to `main` is keyed on
+# its commit: under one shared group GitHub cancels a queued run when a later one is queued, and a
+# commit whose own `CI` run was canceled cannot be released.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -77,6 +80,12 @@ jobs:
     with:
       linux-only: true
       mutate-paths: src
+      # `pest` also runs on Windows, a supported development platform: `tests/TestCase.php` carries
+      # workarounds for lock failures that occur only there, and no other leg can exercise them.
+      # No macOS leg and no other job on Windows (docs/DECISIONS.md, #93).
+      windows-jobs: pest
+      # Both suites run without a host application: `tests/Integration` boots under Testbench.
+      changed-tests-paths: tests/Unit tests/Integration
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
@@ -93,8 +102,7 @@ jobs:
           node-version: '22'
 
       # Fails, naming the two entries, when docs/DECISIONS.md is out of order.
-      - run: node scripts/check-decision-log-order.mjs
-
+      - run: node .claude/skills/decision-log/scripts/check-decision-log-order.mjs
 
   audit:
     name: Composer audit (locked packages)
@@ -214,19 +222,21 @@ jobs:
       - run: npm run spell
 
   # The add-on promises `statamic/cms` at its `composer.json` constraint and PHP ^8.4, and every
-  # job above runs one combination. These legs run the dependency-sensitive checks (Larastan and
-  # Pest) against the others:
-  #   - lowest: the lowest `statamic/cms` the constraint allows, with the dependencies it needs
-  #     pulled to their lowest, so an API newer than the declared floor fails here.
-  #   - php85: the locked dependencies on PHP 8.5.
-  # The lowest bound is derived from the constraint in `composer.json`, never written here, so
-  # raising the floor (when code starts to need a newer `statamic/cms` API) moves this leg with it.
-  # Check names carry no version number for the same reason: the ruleset's list stays stable.
-  # Only the `statamic/cms` dependency closure is lowered; the dev tooling stays locked. The
-  # update rewrites `composer.lock` in the runner only.
+  # job above runs one combination. These two legs run the others:
+  #   - lowest: Larastan and Pest with `statamic/cms` and its dependencies pulled to the lowest
+  #     versions the constraints allow. The job fails unless the `statamic/cms` installed is the
+  #     floor `composer.json` declares, so a leg that cannot lower it, because another package
+  #     requires a newer one, fails in place of testing that newer version. Today the floor is the
+  #     version `uams-web/patches-statamic-cms` requires, so its patches apply here unchanged.
+  #   - php85: Pest on the locked dependencies on PHP 8.5. It runs no Larastan: `phpstan.neon.dist`
+  #     sets `phpVersion` to 8.4, so an analysis there repeats `checks / PHPStan`.
+  # The lowest bound is read from the constraint in `composer.json` by `scripts/statamic-floor.mjs`,
+  # never written here, so raising the floor (when code starts to need a newer `statamic/cms` API)
+  # moves this leg with it. Only the `statamic/cms` dependency closure is lowered; the dev tooling
+  # stays locked. The update rewrites `composer.lock` in the runner only.
   # Two jobs rather than one matrix job: a job skipped by the RUN_REMOTE_CI gate is skipped before
-  # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})` and
-  # the two required checks below would never report. Each job's `name:` is a required check.
+  # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})`.
+  # Neither name is a required check; `CI` requires both through its `needs:` list.
   compatibility-lowest:
     name: Compatibility (lowest statamic/cms)
     runs-on: ubuntu-latest
@@ -242,8 +252,9 @@ jobs:
       - name: Lower statamic/cms and its dependencies to their lowest allowed versions
         run: composer update statamic/cms --prefer-lowest --with-all-dependencies --no-interaction --no-progress
 
-      - name: Show the resolved statamic/cms
-        run: composer show statamic/cms | grep -E '^(name|versions)'
+      # Fails the job when the update left anything but the floor installed.
+      - name: Check the resolved statamic/cms is the floor
+        run: node scripts/statamic-floor.mjs
 
       - run: composer stan
       - run: composer test
@@ -263,7 +274,6 @@ jobs:
       - name: Show the resolved statamic/cms
         run: composer show statamic/cms | grep -E '^(name|versions)'
 
-      - run: composer stan
       - run: composer test
 
   # The aggregate a ruleset requires; see THE `CI` AGGREGATE in the header. `always()` runs it
