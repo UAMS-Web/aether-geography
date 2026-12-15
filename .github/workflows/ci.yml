@@ -223,19 +223,17 @@ jobs:
 
   # The add-on promises `statamic/cms` at its `composer.json` constraint and PHP ^8.4, and every
   # job above runs one combination. These two legs run the others:
-  #   - lowest: Larastan and Pest on the lowest `statamic/cms` the constraint allows, with the
-  #     dependencies it needs pulled to their lowest, so an API newer than the declared floor fails
-  #     here. `uams-web/patches-statamic-cms` requires the locked `statamic/cms` exactly, so this
-  #     leg takes it out first; without that the update cannot move the version. Its patches are
-  #     copied aside and applied to the floor, because the add-on needs them on any version, and a
-  #     patch that does not apply there fails the job.
+  #   - lowest: Larastan and Pest with `statamic/cms` and its dependencies pulled to the lowest
+  #     versions the constraints allow. The job fails unless the `statamic/cms` installed is the
+  #     floor `composer.json` declares, so a leg that cannot lower it, because another package
+  #     requires a newer one, fails in place of testing that newer version. Today the floor is the
+  #     version `uams-web/patches-statamic-cms` requires, so its patches apply here unchanged.
   #   - php85: Pest on the locked dependencies on PHP 8.5. It runs no Larastan: `phpstan.neon.dist`
   #     sets `phpVersion` to 8.4, so an analysis there repeats `checks / PHPStan`.
-  # The lowest bound is derived from the constraint in `composer.json` by
-  # `scripts/statamic-floor.mjs`, never written here, so raising the floor (when code starts to
-  # need a newer `statamic/cms` API) moves this leg with it. Only the `statamic/cms` dependency
-  # closure is lowered; the dev tooling stays locked. The changes to `composer.json`,
-  # `patches.json` and both lock files stay in the runner.
+  # The lowest bound is read from the constraint in `composer.json` by `scripts/statamic-floor.mjs`,
+  # never written here, so raising the floor (when code starts to need a newer `statamic/cms` API)
+  # moves this leg with it. Only the `statamic/cms` dependency closure is lowered; the dev tooling
+  # stays locked. The update rewrites `composer.lock` in the runner only.
   # Two jobs rather than one matrix job: a job skipped by the RUN_REMOTE_CI gate is skipped before
   # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})`.
   # Neither name is a required check; `CI` requires both through its `needs:` list.
@@ -251,18 +249,12 @@ jobs:
         with:
           php-version: '8.4'
 
-      - name: Take out the package that pins statamic/cms, keeping its patches
-        run: node scripts/statamic-floor.mjs prepare
+      - name: Lower statamic/cms and its dependencies to their lowest allowed versions
+        run: composer update statamic/cms --prefer-lowest --with-all-dependencies --no-interaction --no-progress
 
-      - name: Relock the patches that remain
-        run: composer patches-relock
-
-      - name: Lower statamic/cms to its declared floor
-        run: composer update statamic/cms uams-web/patches-statamic-cms --with "statamic/cms:$(node scripts/statamic-floor.mjs floor)" --prefer-lowest --with-all-dependencies --no-interaction --no-progress
-
-      # Fails the job when the update resolved anything but the floor.
+      # Fails the job when the update left anything but the floor installed.
       - name: Check the resolved statamic/cms is the floor
-        run: node scripts/statamic-floor.mjs check
+        run: node scripts/statamic-floor.mjs
 
       - run: composer stan
       - run: composer test
