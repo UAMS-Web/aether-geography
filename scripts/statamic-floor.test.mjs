@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { PINNING_PACKAGE, floorOf, isFloor, withoutPinningPackage } from './statamic-floor.mjs'
+import { COPY_DIRECTORY, PINNING_PACKAGE, floorOf, isFloor, withoutPinningPackage } from './statamic-floor.mjs'
 
 // The `Compatibility (lowest statamic/cms)` job passed for months while testing the locked
 // version (#88). These hold the job to the steps that lower it and check that they did.
@@ -26,13 +26,18 @@ describe('the lowest statamic/cms job', () => {
         expect(floorOf(JSON.parse(read('composer.json')).require['statamic/cms'])).toMatch(/^\d+\.\d+\.\d+$/)
     })
 
-    it('finds the pinning package and its patches in the real manifests', () => {
+    it('takes the pinning package out of the real manifests and keeps every statamic/cms patch', () => {
         const before = [JSON.parse(read('composer.json')), JSON.parse(read('patches.json'))]
-        const { manifest, patches } = withoutPinningPackage(...before)
+        const { manifest, patches, copies } = withoutPinningPackage(...before)
+        const names = Object.keys(before[1].patches['statamic/cms'])
 
-        expect(Object.keys(before[1].patches)).toContain('statamic/cms')
-        expect(Object.keys(patches.patches)).not.toContain('statamic/cms')
-        expect(Object.keys(patches.patches)).toContain('pestphp/pest-plugin-mutate')
+        expect(names.length).toBeGreaterThan(0)
+        expect(Object.keys(patches.patches['statamic/cms'])).toEqual(names)
+        // Removing the package deletes its files, so no patch may still point into it
+        expect(JSON.stringify(patches.patches)).not.toContain(`vendor/${PINNING_PACKAGE}/`)
+        expect(Object.values(patches.patches['statamic/cms'])).toEqual(copies.map(([, to]) => to))
+        expect(copies.every(([from, to]) => to === `${COPY_DIRECTORY}/${from.split('/').pop()}`)).toBe(true)
+        expect(patches.patches['pestphp/pest-plugin-mutate']).toEqual(before[1].patches['pestphp/pest-plugin-mutate'])
         expect(Object.keys(manifest['require-dev'])).not.toContain(PINNING_PACKAGE)
     })
 })
@@ -57,5 +62,11 @@ describe('the floor helpers', () => {
 
     it('fails when there is no pinning package to take out', () => {
         expect(() => withoutPinningPackage({ 'require-dev': {} }, { patches: {} })).toThrow()
+    })
+
+    it('fails when no statamic/cms patch comes from the pinning package', () => {
+        const manifest = { 'require-dev': { [PINNING_PACKAGE]: '1.0.0' } }
+
+        expect(() => withoutPinningPackage(manifest, { patches: {} })).toThrow()
     })
 })

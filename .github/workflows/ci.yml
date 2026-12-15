@@ -226,8 +226,9 @@ jobs:
   #   - lowest: Larastan and Pest on the lowest `statamic/cms` the constraint allows, with the
   #     dependencies it needs pulled to their lowest, so an API newer than the declared floor fails
   #     here. `uams-web/patches-statamic-cms` requires the locked `statamic/cms` exactly, so this
-  #     leg takes it and its patches out first; without that the update cannot move the version.
-  #     The `statamic/cms` patches are therefore not applied here, and the rest still are.
+  #     leg takes it out first; without that the update cannot move the version. Its patches are
+  #     copied aside and applied to the floor, because the add-on needs them on any version, and a
+  #     patch that does not apply there fails the job.
   #   - php85: Pest on the locked dependencies on PHP 8.5. It runs no Larastan: `phpstan.neon.dist`
   #     sets `phpVersion` to 8.4, so an analysis there repeats `checks / PHPStan`.
   # The lowest bound is derived from the constraint in `composer.json` by
@@ -250,7 +251,7 @@ jobs:
         with:
           php-version: '8.4'
 
-      - name: Take out the package that pins statamic/cms, and its patches
+      - name: Take out the package that pins statamic/cms, keeping its patches
         run: node scripts/statamic-floor.mjs prepare
 
       - name: Relock the patches that remain

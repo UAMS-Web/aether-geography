@@ -3,15 +3,18 @@
 //
 //   floor    print the lowest version the constraint allows
 //   prepare  take `uams-web/patches-statamic-cms`, which requires the locked version exactly, out
-//            of `composer.json`, and its `statamic/cms` patches out of `patches.json`
+//            of `composer.json`, after copying its patch files aside and pointing `patches.json`
+//            at the copies, so the same patches are applied to the floor
 //   check    exit 1 unless the installed `statamic/cms` is the floor
 //
 // `prepare` rewrites both files, so it is for a runner or a throwaway copy, never a working tree.
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const PINNING_PACKAGE = 'uams-web/patches-statamic-cms'
+export const COPY_DIRECTORY = 'floor-patches'
 
 /**
  * The lowest version a caret constraint allows. Any other form is refused, so a constraint this
@@ -30,11 +33,12 @@ export function floorOf(constraint) {
 }
 
 /**
- * The two manifests without the pinning package and the `statamic/cms` patches it supplies.
+ * The two manifests without the pinning package, its `statamic/cms` patches pointed at copies
+ * outside `vendor/`, which the removal would otherwise delete.
  *
  * @param {object} manifest The decoded composer.json.
  * @param {object} patches The decoded patches.json.
- * @returns {{ manifest: object, patches: object }} Copies with both removed.
+ * @returns {{ manifest: object, patches: object, copies: string[][] }} The changed manifests, and each patch file to copy as `[from, to]`.
  */
 export function withoutPinningPackage(manifest, patches) {
     if (manifest['require-dev']?.[PINNING_PACKAGE] === undefined) {
@@ -43,10 +47,29 @@ export function withoutPinningPackage(manifest, patches) {
 
     const requireDev = { ...manifest['require-dev'] }
     delete requireDev[PINNING_PACKAGE]
-    const remaining = { ...patches.patches }
-    delete remaining['statamic/cms']
+    const copies = []
+    const statamic = Object.fromEntries(
+        Object.entries(patches.patches?.['statamic/cms'] ?? {}).map(([description, path]) => {
+            if (!path.startsWith(`vendor/${PINNING_PACKAGE}/`)) {
+                return [description, path]
+            }
 
-    return { manifest: { ...manifest, 'require-dev': requireDev }, patches: { ...patches, patches: remaining } }
+            const copy = `${COPY_DIRECTORY}/${posix.basename(path)}`
+            copies.push([path, copy])
+
+            return [description, copy]
+        }),
+    )
+
+    if (copies.length === 0) {
+        throw new Error(`no statamic/cms patch in patches.json comes from ${PINNING_PACKAGE}`)
+    }
+
+    return {
+        manifest: { ...manifest, 'require-dev': requireDev },
+        patches: { ...patches, patches: { ...patches.patches, 'statamic/cms': statamic } },
+        copies,
+    }
 }
 
 /**
@@ -79,9 +102,11 @@ function main(command) {
 
     if (command === 'prepare') {
         const result = withoutPinningPackage(manifest, read('patches.json'))
+        mkdirSync(COPY_DIRECTORY, { recursive: true })
+        result.copies.forEach(([from, to]) => copyFileSync(from, to))
         writeFileSync('composer.json', `${JSON.stringify(result.manifest, null, 4)}\n`)
         writeFileSync('patches.json', `${JSON.stringify(result.patches, null, 4)}\n`)
-        console.log(`Removed ${PINNING_PACKAGE} and the statamic/cms patches for this run.`)
+        console.log(`Removed ${PINNING_PACKAGE} for this run, keeping ${result.copies.length} of its patches.`)
 
         return 0
     }
