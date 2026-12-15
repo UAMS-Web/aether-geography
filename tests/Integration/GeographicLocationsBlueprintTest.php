@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Validator;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Fieldset;
+use Statamic\Facades\Scope;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
@@ -95,3 +97,19 @@ it('serves the files byte for byte as they were in uams-statamic@503604c', funct
     'blueprint' => ['resources/collection-blueprints/geographic_locations/geographic_location.yaml', '4aa8c9e9c28ec99aef511570fb4c399175789e1937a03898f4403340f757c765'],
     'fieldset' => ['resources/fieldsets/uamsweb_creativework_location.yaml', '71f0789ece5dc96f4875b230f9491e22fab6887ae2efdfd29e290bb9204549b9'],
 ]);
+
+it('registers the picker scope and the validation rule the blueprint names once aether-enums boots', function (): void {
+    // Read the scope and the rule off the blueprint, rather than restating the names here
+    $yaml = (string) file_get_contents(__DIR__.'/../../resources/collection-blueprints/geographic_locations/geographic_location.yaml');
+    expect(preg_match_all('/^\s*- (entries_by_schema_type_\w+)$/m', $yaml, $scopes))->toBe(1)
+        ->and(preg_match_all("/^\s*- 'entry_schema_type_in:\w+'$/m", $yaml, $rules))->toBe(1);
+
+    // Ask Statamic for the scope
+    $scope = Scope::find($scopes[1][0]);
+
+    // Run the rule on an id no entry has, which fails the check, where an unregistered rule throws
+    $validator = Validator::make(['schema_object' => ['no-such-entry']], ['schema_object' => 'entry_schema_type_in:AdministrativeArea']);
+
+    expect($scope)->not->toBeNull()
+        ->and($validator->fails())->toBeTrue();
+});

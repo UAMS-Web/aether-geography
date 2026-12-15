@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Geography\Tests;
 
 use Illuminate\Foundation\Application;
+use LogicException;
+use Statamic\Addons\Manifest;
 use Statamic\Testing\AddonTestCase;
+use UAMSWeb\Aether\Enums\ServiceProvider as EnumsServiceProvider;
 use UAMSWeb\Aether\Geography\ServiceProvider;
 
 /**
@@ -49,6 +52,41 @@ abstract class TestCase extends AddonTestCase
         if ($path !== null) {
             $app['config']->set('cache.stores.outpost.path', $path);
         }
+
+        // Register the add-on this one requires with Statamic, as a host's manifest does
+        $this->registerRequiredAddon($app);
+    }
+
+    /**
+     * Add `uams-web/aether-enums` to the manifest Statamic's test case builds for
+     * this add-on alone.
+     *
+     * Statamic boots an add-on's scopes only for a provider its manifest lists, so
+     * without the entry the `entries_by_schema_type_*` scope the blueprint names is
+     * never registered, although the provider boots and registers the rule.
+     *
+     * @param  Application  $app  The application being configured.
+     */
+    private function registerRequiredAddon(Application $app): void
+    {
+        $manifest = $app->make(Manifest::class);
+
+        // Statamic's test case has already listed this add-on, so a missing manifest is a setup fault
+        if ($manifest->manifest === null) {
+            throw new LogicException("Statamic's test case has not built the add-on manifest.");
+        }
+
+        $manifest->manifest = [
+            ...$manifest->manifest,
+            'uams-web/aether-enums' => [
+                'id' => 'uams-web/aether-enums',
+                'slug' => null,
+                'version' => 'dev-main',
+                'namespace' => 'UAMSWeb\\Aether\\Enums',
+                'autoload' => 'src/',
+                'provider' => EnumsServiceProvider::class,
+            ],
+        ];
     }
 
     /**
@@ -75,7 +113,8 @@ abstract class TestCase extends AddonTestCase
             $_SERVER['STATAMIC_ADDONS_CACHE'] = $manifest;
         }
 
-        return parent::getPackageProviders($app);
+        // Boot the add-on this one requires, as a host does, so the scope and rule its blueprint names exist
+        return [...parent::getPackageProviders($app), EnumsServiceProvider::class];
     }
 
     /**

@@ -15,6 +15,7 @@ Serving a collection's blueprint from an add-on needs the `statamic/cms` patch i
 
 - PHP 8.4 or later
 - Statamic 6.43.2 or later
+- [`uams-web/aether-enums`](https://github.com/UAMS-Web/aether-enums) `0.3.0` or later (below `1.0`), installed with the add-on: it supplies the query scope and validation rule the blueprint's `schema_object` field names
 
 ## Installation
 
